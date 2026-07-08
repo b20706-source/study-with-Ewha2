@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>study with Ewha</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4fbf4; /* 네잎클로버 연두빛 */
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px 40px; 
+            overflow: hidden; 
+        }
+
+        .layout-wrapper {
+            display: flex;
+            align-items: center; 
+            gap: 40px; 
+            max-width: 1400px;
+            width: 100%;
+            transition: opacity 0.3s ease;
+            position: relative;
+        }
+
+        /* -------------------------------- */
+        /* 좌측 프로필 영역 (별도 배치) */
+        /* -------------------------------- */
+        .profile-area {
+            position: absolute;
+            left: -120px; /* 메인 컨테이너 밖으로 완전히 분리 */
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+        }
+
+        /* 랜덤 말풍선 (초기에는 숨김) */
+        .speech-bubble {
+            background-color: #ffffff;
+            border: 2px solid #a5d6a7; 
+            border-radius: 16px;
+            padding: 15px 20px;
+            font-size: 16px;
+            color: #2e7d32;
+            font-weight: bold;
+            position: relative;
+            margin-bottom: 20px; 
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.1);
+            word-break: keep-all;
+            line-height: 1.4;
+            animation: float 3s ease-in-out infinite;
+            opacity: 1;
+            transition: opacity 0.3s;
+            width: 220px; 
+            display: none; /* 선택 전에는 안 보임 */
+        }
+
+        .speech-bubble.active {
+            display: block; /* 사진 선택 시 활성화 */
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 12px 12px 0;
+            border-style: solid;
+            border-color: #a5d6a7 transparent transparent transparent;
+        }
+
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 9px 9px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* 실루엣 영역 (크게) */
+        .silhouette-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .silhouette-wrapper:hover {
+            transform: scale(1.03);
+        }
+
+        .sil-head {
+            width: 130px; 
+            height: 130px;
+            border-radius: 50%;
+            background-color: #ffffff;
+            border: 2px solid #333;
+            margin-bottom: -25px; 
+            position: relative;
+            z-index: 2;
+        }
+
+        .sil-head::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 20px;
+            right: 20px;
+            height: 15px;
+            background-color: #ffffff;
+            z-index: 3;
+        }
+
+        .sil-body {
+            width: 180px; 
+            height: 250px;
+            border-radius: 90px 90px 15px 15px;
+            background-color: #ffffff;
+            border: 2px solid #333;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 50px; 
+            position: relative;
+            z-index: 1;
+        }
+
+        .sil-plus {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            color: #333;
+            font-size: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #ffffff;
+            font-weight: 300;
+            line-height: 1;
+        }
+
+        /* 사진 선택 후 프레임 (자르지 않음) */
+        .selected-photo-frame {
+            width: 280px;
+            height: 280px;
+            background-color: transparent;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: visible; 
+            cursor: pointer;
+        }
+
+        .selected-photo-frame img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain; 
+            transition: transform 0.2s;
+        }
+
+        .selected-photo-frame img:hover {
+            transform: scale(1.05);
+        }
+
+        .cancel-btn {
+            margin-top: 15px;
+            padding: 8px 16px;
+            background-color: #ffcdd2;
+            color: #c62828;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            transition: background 0.2s;
+            z-index: 10;
+        }
+
+        .cancel-btn:hover { background-color: #ef9a9a; }
+
+        /* -------------------------------- */
+        /* 메인 웹앱 컨테이너 (1/2 분할) */
+        /* -------------------------------- */
+        .app-container {
+            display: flex;
+            flex: 1;
+            height: 85vh;
+            min-height: 700px;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 8px 30px rgba(76, 175, 80, 0.12);
+            border: 2px solid #e0f2f1;
+            position: relative; 
+            z-index: 5;
+            margin-left: 120px; /* 실루엣이 들어갈 공간 확보 */
+        }
+
+        /* 1/2 화면 분할 공통 */
+        .panel {
+            width: 50%;
+            height: 100%;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .left-panel {
+            border-right: 2px dashed #c8e6c9;
+            background-color: #fafdfa;
+        }
+
+        .right-panel {
+            background-color: #ffffff;
+        }
+
+        /* 플래너 헤더 영역 */
+        .planner-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e8f5e9;
+        }
+
+        .title-date-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .app-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+
+        .date-input {
+            padding: 8px 12px;
+            border: 1px solid #c8e6c9;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            color: #333;
+            width: fit-content;
+        }
+
+        .total-time-section {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        .time-label {
+            font-size: 15px;
+            color: #4caf50;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+
+        .total-time {
+            font-size: 48px; 
+            font-weight: 900;
+            color: #1b5e20;
+            letter-spacing: 2px;
+            font-family: monospace;
+        }
+
+        /* 플래너 입력 및 체크박스 */
+        .planner-body {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .plan-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            background: #ffffff;
+            border: 1px solid #e8f5e9;
+            border-radius: 12px;
+            padding: 10px 15px;
+            transition: all 0.2s;
+            gap: 12px;
+        }
+
+        .plan-row:hover { border-color: #a5d6a7; }
+
+        .plan-input {
+            flex: 1; border: none; outline: none; font-size: 16px; padding: 5px; background: transparent;
+        }
+        .plan-input::placeholder { color: #ccc; }
+
+        .checkbox-group { display: flex; align-items: center; }
+
+        .square-checkbox {
+            width: 28px; height: 28px; border: 2px solid #a5d6a7; border-radius: 6px; background-color: #ffffff; cursor: pointer; transition: all 0.2s; position: relative;
+        }
+
+        .square-checkbox.checked { background-color: #81c784; border-color: #81c784; }
+
+        .square-checkbox.checked::after {
+            content: '✔'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 16px; font-weight: bold;
+        }
+
+        .plan-row.done .plan-input { text-decoration: line-through; color: #999; }
+
+        /* 타이머 영역 */
+        .section-title {
+            font-size: 20px; font-weight: bold; color: #2e7d32; margin-bottom: 20px;
+        }
+
+        .subject-input-group {
+            display: flex; gap: 10px; margin-bottom: 25px;
+        }
+
+        .subject-input-group input {
+            flex: 1; padding: 14px; border: 1px solid #c8e6c9; border-radius: 10px; font-size: 15px; outline: none;
+        }
+        .subject-input-group button {
+            padding: 0 24px; background-color: #81c784; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 15px;
+        }
+
+        .timer-list-container {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding-right: 5px;
+        }
+
+        .timer-list { list-style: none; }
+        .timer-item {
+            display: flex; align-items: center; background: #f9fdf9; padding: 15px 18px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #e8f5e9;
+        }
+        .timer-play-btn {
+            width: 75px; padding: 10px 0; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-right: 15px; background-color: #e8f5e9; color: #2e7d32; transition: all 0.2s;
+        }
+        .timer-play-btn.running { background-color: #ffebee; color: #c62828; }
+        .timer-subject { flex: 1; font-size: 16px; font-weight: 500; }
+        .timer-time { font-family: monospace; font-size: 20px; font-weight: bold; color: #333; }
+
+        .finish-btn {
+            width: 100%; padding: 18px; background-color: #4caf50; color: white; border: none; border-radius: 14px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(76, 175, 80, 0.2); transition: all 0.2s;
+        }
+        .finish-btn:hover { background-color: #43a047; transform: translateY(-2px); }
+
+        /* 타이머 우측 채팅 아이콘 */
+        .chat-icon-btn {
+            position: absolute;
+            top: 25px; right: 30px;
+            width: 50px; height: 50px;
+            background-color: #4caf50; color: white; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 24px; transition: all 0.2s; z-index: 10;
+        }
+        .chat-icon-btn:hover { background-color: #388e3c; transform: scale(1.1); }
+
+        /* -------------------------------- */
+        /* 채팅 뷰 (다른 창) */
+        /* -------------------------------- */
+        .chat-view {
+            display: none; width: 100%; max-width: 1400px; height: 85vh; min-height: 700px; background: #ffffff; border-radius: 24px; box-shadow: 0 8px 30px rgba(76, 175, 80, 0.12); border: 2px solid #e0f2f1; flex-direction: column; overflow: hidden;
+            position: relative;
+            z-index: 5;
+            margin-left: 120px; /* 채팅뷰도 실루엣을 피하도록 마진 확보 */
+        }
+
+        .chat-header {
+            display: flex; align-items: center; padding: 20px 30px; background-color: #f1f8e9; border-bottom: 2px solid #c8e6c9;
+        }
+        .back-to-planner-btn {
+            padding: 8px 16px; background-color: #fff; border: 1px solid #a5d6a7; border-radius: 8px; cursor: pointer; font-weight: bold; color: #2e7d32; margin-right: 20px;
+        }
+
+        .chat-tabs { display: flex; gap: 10px; }
+        .chat-tab {
+            padding: 10px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background-color: #e8f5e9; color: #388e3c;
+        }
+        .chat-tab.active { background-color: #4caf50; color: white; }
+
+        .chat-body { flex: 1; position: relative; overflow: hidden; background-color: #f9fdf9; }
+        .chat-section { display: none; width: 100%; height: 100%; flex-direction: column; position: relative;}
+        .chat-section.active { display: flex; }
+
+        /* 학생 채팅창 */
+        .student-chat-list {
+            flex: 1; padding: 20px; overflow-y: auto; list-style: none; display: flex; flex-direction: column; gap: 10px;
+        }
+        .student-msg {
+            background-color: #ffffff; padding: 12px 18px; border-radius: 12px; border: 1px solid #c8e6c9; align-self: flex-start; max-width: 70%; line-height: 1.4;
+        }
+
+        /* 채팅 입력창 영역 */
+        .chat-input-area {
+            display: flex; padding: 20px; background-color: #ffffff; border-top: 2px solid #e8f5e9; gap: 10px; z-index: 10; align-items: center;
+        }
+        .chat-input-area input[type="text"] {
+            flex: 1; padding: 12px; border: 1px solid #c8e6c9; border-radius: 8px; outline: none; font-size: 15px;
+        }
+        
+        .teacher-name-input {
+            width: 120px; padding: 12px; border: 1px solid #c8e6c9; border-radius: 8px; outline: none; font-size: 15px; background-color: #f1f8e9; font-weight: bold; color: #2e7d32;
+        }
+
+        .chat-input-area button {
+            padding: 0 20px; background-color: #81c784; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; height: 43px;
+        }
+
+        /* 선생님 채팅창 내부 영역 */
+        .teacher-chat-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background-color: #f4fbf4;
+        }
+
+        /* 채팅창 안에 떠다니는 말풍선 애니메이션 */
+        .floating-chat-bubble {
+            position: absolute;
+            background-color: rgba(255, 255, 255, 0.95);
+            border: 2px solid #81c784;
+            border-radius: 20px;
+            padding: 15px 20px;
+            color: #2e7d32;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            max-width: 250px;
+            word-break: keep-all;
+        }
+        
+        .floating-chat-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 20px;
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #81c784 transparent transparent transparent;
+        }
+        .floating-chat-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -7px;
+            left: 21px;
+            border-width: 9px 9px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+        }
+
+        .teacher-name-tag {
+            font-size: 12px; color: #81c784; margin-bottom: 5px; border-bottom: 1px dashed #c8e6c9; padding-bottom: 3px; display: inline-block;
+        }
+
+        /* -------------------------------- */
+        /* 모달 팝업 */
+        /* -------------------------------- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center; z-index: 2000;
+        }
+        .modal-overlay.hidden { display: none; }
+        .modal-content {
+            background: white; width: 90%; max-width: 650px; border-radius: 24px; padding: 35px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); max-height: 85vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .modal-header h2 { font-size: 22px; color: #2e7d32; margin: 0;}
+        .close-btn { background: none; border: none; font-size: 28px; cursor: pointer; color: #999; line-height: 1;}
+        .modal-back-btn { margin-bottom: 20px; padding: 10px 18px; background: #f1f1f1; border: none; border-radius: 8px; cursor: pointer; display: none; font-weight: bold; }
+        
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 20px; }
+        .card-box { display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.2s; }
+        .card-box:hover { transform: scale(1.05); }
+        .card-photo-placeholder { width: 100%; aspect-ratio: 1; background-color: #e8f5e9; border: 2px dashed #c8e6c9; border-radius: 16px; display: flex; justify-content: center; align-items: center; color: #81c784; font-size: 15px; margin-bottom: 10px; font-weight: bold; text-align: center; padding:10px; overflow:hidden;}
+        .card-photo-placeholder img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .card-name { font-weight: bold; color: #2e7d32; text-align: center; font-size: 15px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="layout-wrapper" id="main-view">
+        
+        <!-- 좌측 프로필 영역 (실루엣 스케치 기반) -->
+        <div class="profile-area">
+            <div class="speech-bubble" id="speech-bubble"></div>
+
+            <div id="photo-frame-container" style="display: flex; flex-direction: column; align-items: center;">
+                <div class="silhouette-wrapper" id="photo-frame" onclick="openModal()">
+                    <div class="sil-head"></div>
+                    <div class="sil-body"><div class="sil-plus">+</div></div>
+                </div>
+                <button class="cancel-btn" id="cancel-photo-btn" onclick="cancelPhoto()">사진 취소</button>
+            </div>
+        </div>
+
+        <!-- 메인 앱 컨테이너 -->
+        <div class="app-container">
+            <!-- 좌측 패널 -->
+            <div class="panel left-panel">
+                <div class="planner-header">
+                    <div class="title-date-section">
+                        <input type="text" value="study with Ewha" class="app-title" style="border:none; background:transparent; outline:none; width:100%;" readonly>
+                        <input type="date" class="date-input" id="today-date">
+                    </div>
+                    <div class="total-time-section">
+                        <div class="time-label">오늘 총 공부시간</div>
+                        <div class="total-time" id="total-time-display">00:00:00</div>
+                    </div>
+                </div>
+                <div class="planner-body" id="planner-body"></div>
+            </div>
+
+            <!-- 우측 패널 -->
+            <div class="panel right-panel">
+                <div class="chat-icon-btn" onclick="showChatView()" title="채팅방 가기">💬</div>
+
+                <div class="section-title">과목별 시간 측정</div>
+                <div class="subject-input-group">
+                    <input type="text" id="subject-input" placeholder="과목을 입력하세요 (예: 전공, 교양)" onkeypress="handleEnter(event)">
+                    <button onclick="addSubject()">추가</button>
+                </div>
+
+                <div class="timer-list-container">
+                    <ul class="timer-list" id="timer-list"></ul>
+                </div>
+
+                <button class="finish-btn" onclick="finishStudy()">오늘 공부 끝</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 채팅 뷰 -->
+    <div class="chat-view" id="chat-view">
+        <div class="chat-header">
+            <button class="back-to-planner-btn" onclick="showMainView()">← 플래너로 돌아가기</button>
+            <div class="chat-tabs">
+                <button class="chat-tab active" onclick="switchChatTab('student')" id="tab-student">학생들 채팅</button>
+                <button class="chat-tab" onclick="switchChatTab('teacher')" id="tab-teacher">선생님 채팅</button>
+            </div>
+        </div>
+        
+        <div class="chat-body">
+            <!-- 학생 채팅 -->
+            <div class="chat-section active" id="sec-student">
+                <ul class="student-chat-list" id="student-chat-list">
+                    <li class="student-msg">여기는 학생들이 자유롭게 소통하는 곳입니다!</li>
+                </ul>
+                <div class="chat-input-area">
+                    <input type="text" id="student-chat-input" placeholder="메시지를 입력하세요..." onkeypress="handleStudentChatEnter(event)">
+                    <button onclick="addStudentChat()">전송</button>
+                </div>
+            </div>
+
+            <!-- 선생님 채팅 -->
+            <div class="chat-section" id="sec-teacher">
+                <!-- 선생님이 쓴 글이 둥둥 떠다니는 영역 -->
+                <div class="teacher-chat-area" id="teacher-chat-area">
+                </div>
+
+                <div class="chat-input-area">
+                    <input type="text" id="teacher-name-input" class="teacher-name-input" placeholder="선생님 이름">
+                    <input type="text" id="teacher-chat-input" placeholder="학생들에게 남길 응원의 메시지를 입력하세요..." onkeypress="handleTeacherChatEnter(event)">
+                    <button onclick="addTeacherChat()">전송</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 사진 선택 모달 -->
+    <div class="modal-overlay hidden" id="photo-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">메이트 사진 선택</h2>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+            <button class="modal-back-btn" id="modal-back-btn" onclick="showCategories()">← 뒤로가기</button>
+            <div class="grid-container" id="modal-grid"></div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = () => {
+            document.getElementById('today-date').valueAsDate = new Date();
+            restoreFloatingBubbles(); 
+        };
+
+        const quotes = [
+            '넌 역시 열심히 하는 모습이 멋있어',
+            '내가 보고 있잖아 힘내',
+            '너가 열심히 하는 모습을 보니까 내 기분이 좋아져',
+            '이번에 성적오르면 나랑 데이트하자'
+        ];
+        
+        function setRandomQuote() {
+            const speechBubble = document.getElementById('speech-bubble');
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            speechBubble.innerText = quotes[randomIndex];
+            speechBubble.classList.add('active'); // 보이게 처리
+        }
+
+        function showChatView() {
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('chat-view').style.display = 'flex';
+        }
+
+        function showMainView() {
+            document.getElementById('chat-view').style.display = 'none';
+            document.getElementById('main-view').style.display = 'flex';
+        }
+
+        function switchChatTab(tabName) {
+            document.getElementById('tab-student').classList.remove('active');
+            document.getElementById('tab-teacher').classList.remove('active');
+            document.getElementById('sec-student').classList.remove('active');
+            document.getElementById('sec-teacher').classList.remove('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.getElementById(`sec-${tabName}`).classList.add('active');
+        }
+
+        function handleStudentChatEnter(e) { if (e.key === 'Enter') addStudentChat(); }
+        function addStudentChat() {
+            const input = document.getElementById('student-chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const list = document.getElementById('student-chat-list');
+            const li = document.createElement('li');
+            li.className = 'student-msg';
+            li.textContent = text;
+            list.appendChild(li);
+            input.value = '';
+            list.scrollTop = list.scrollHeight; 
+        }
+
+        let floatingBubblesData = JSON.parse(localStorage.getItem('ewha_floating_bubbles_chat')) || [];
+        
+        const savedDate = localStorage.getItem('ewha_saved_date_chat');
+        const currentDateStr = new Date().toDateString();
+        if (savedDate !== currentDateStr) {
+            floatingBubblesData = [];
+            localStorage.setItem('ewha_floating_bubbles_chat', JSON.stringify([]));
+            localStorage.setItem('ewha_saved_date_chat', currentDateStr);
+        }
+
+        function handleTeacherChatEnter(e) { if (e.key === 'Enter') addTeacherChat(); }
+        function addTeacherChat() {
+            const nameInput = document.getElementById('teacher-name-input');
+            const textInput = document.getElementById('teacher-chat-input');
+            const teacherName = nameInput.value.trim() || '익명의 선생님';
+            const text = textInput.value.trim();
+            if (!text) return;
+
+            const bubbleData = { name: teacherName, text: text };
+            floatingBubblesData.push(bubbleData);
+            localStorage.setItem('ewha_floating_bubbles_chat', JSON.stringify(floatingBubblesData));
+            
+            createFloatingBubble(bubbleData);
+            
+            textInput.value = '';
+        }
+
+        function restoreFloatingBubbles() {
+            floatingBubblesData.forEach(data => createFloatingBubble(data));
+        }
+
+        function createFloatingBubble(data) {
+            const container = document.getElementById('teacher-chat-area');
+            const bubble = document.createElement('div');
+            bubble.className = 'floating-chat-bubble';
+            bubble.innerHTML = `<div class="teacher-name-tag">${data.name}</div><div>${data.text}</div>`;
+            
+            container.appendChild(bubble);
+
+            const containerWidth = container.clientWidth || 800;
+            const containerHeight = container.clientHeight || 500;
+            
+            const startX = Math.random() * (containerWidth - 250);
+            const startY = Math.random() * (containerHeight - 100);
+            
+            bubble.style.transform = `translate(${startX}px, ${startY}px)`;
+
+            let x = startX;
+            let y = startY;
+            // 속도를 기존 5에서 8로 늘려 더 빠르게
+            let dx = (Math.random() - 0.5) * 8; 
+            let dy = (Math.random() - 0.5) * 8; 
+            
+            function animate() {
+                if (!container.offsetParent) {
+                    requestAnimationFrame(animate);
+                    return;
+                }
+
+                const rect = bubble.getBoundingClientRect();
+                const parentRect = container.getBoundingClientRect();
+                
+                if (rect.right >= parentRect.right || rect.left <= parentRect.left) dx = -dx;
+                if (rect.bottom >= parentRect.bottom || rect.top <= parentRect.top) dy = -dy;
+
+                x += dx;
+                y += dy;
+                
+                bubble.style.transform = `translate(${x}px, ${y}px)`;
+                requestAnimationFrame(animate);
+            }
+            requestAnimationFrame(animate);
+        }
+
+        const plannerBody = document.getElementById('planner-body');
+        for (let i = 0; i < 10; i++) {
+            const row = document.createElement('div');
+            row.className = 'plan-row';
+            const input = document.createElement('input');
+            input.type = 'text'; input.className = 'plan-input'; input.placeholder = '공부할 내용을 적어주세요';
+            const checkboxGroup = document.createElement('div'); checkboxGroup.className = 'checkbox-group';
+            const squareCheck = document.createElement('div'); squareCheck.className = 'square-checkbox';
+            
+            squareCheck.onclick = () => { squareCheck.classList.toggle('checked'); row.classList.toggle('done'); };
+            checkboxGroup.appendChild(squareCheck); row.appendChild(input); row.appendChild(checkboxGroup); plannerBody.appendChild(row);
+        }
+
+        let timers = [];
+        let timerIdCounter = 0;
+        function handleEnter(e) { if (e.key === 'Enter') addSubject(); }
+        function addSubject() {
+            const input = document.getElementById('subject-input');
+            const name = input.value.trim();
+            if (!name) return;
+            timers.push({ id: timerIdCounter++, name: name, seconds: 0, interval: null, isRunning: false });
+            renderTimers(); input.value = '';
+        }
+
+        function formatTime(totalSecs) {
+            const h = String(Math.floor(totalSecs / 3600)).padStart(2, '0');
+            const m = String(Math.floor((totalSecs % 3600) / 60)).padStart(2, '0');
+            const s = String(totalSecs % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function toggleTimer(id) {
+            const timer = timers.find(t => t.id === id);
+            if (!timer) return;
+            if (timer.isRunning) {
+                clearInterval(timer.interval); timer.isRunning = false;
+            } else {
+                timer.isRunning = true;
+                timer.interval = setInterval(() => {
+                    timer.seconds++; document.getElementById(`time-display-${id}`).textContent = formatTime(timer.seconds);
+                }, 1000);
+            }
+            renderTimers();
+        }
+
+        function renderTimers() {
+            const list = document.getElementById('timer-list');
+            list.innerHTML = '';
+            timers.forEach(timer => {
+                const li = document.createElement('li'); li.className = 'timer-item';
+                const btn = document.createElement('button');
+                btn.className = `timer-play-btn ${timer.isRunning ? 'running' : ''}`;
+                btn.textContent = timer.isRunning ? '멈춤' : '실행';
+                btn.onclick = () => toggleTimer(timer.id);
+                const nameSpan = document.createElement('span'); nameSpan.className = 'timer-subject'; nameSpan.textContent = timer.name;
+                const timeSpan = document.createElement('span'); timeSpan.className = 'timer-time'; timeSpan.id = `time-display-${timer.id}`; timeSpan.textContent = formatTime(timer.seconds);
+                li.appendChild(btn); li.appendChild(nameSpan); li.appendChild(timeSpan); list.appendChild(li);
+            });
+        }
+
+        function finishStudy() {
+            let totalSecs = 0;
+            timers.forEach(timer => {
+                if (timer.isRunning) { clearInterval(timer.interval); timer.isRunning = false; }
+                totalSecs += timer.seconds;
+            });
+            renderTimers();
+            document.getElementById('total-time-display').textContent = formatTime(totalSecs);
+            if (document.getElementById('speech-bubble').classList.contains('active')) setRandomQuote();
+        }
+
+        // 새롭게 알려주신 정확한 파일명 반영!
+        const imagePaths = {
+            '카리나': '카리나.png.png',
+            '윈터': '윈터.png.png',
+            '지젤': '지젤.png.png',
+            '닝닝': '닝닝.png.png'
+        };
+
+        const categories = {
+            '라이즈': ['쇼타로', '은석', '성찬', '원빈', '소희', '앤톤'],
+            '코르티스': ['마틴', '제임스', '주훈', '건호', '성현'],
+            '에스파': ['카리나', '윈터', '지젤', '닝닝'],
+            '하츠투하츠': ['지우', '이안', '유하', '에이나', '예온', '주은', '카르멘', '스텔라'],
+            '배우': ['고윤정', '박지훈'],
+            '종교': ['예수님', '부처님'],
+            '선생님': ['선생님 1', '선생님 2']
+        };
+
+        const modal = document.getElementById('photo-modal');
+        const modalGrid = document.getElementById('modal-grid');
+        const modalTitle = document.getElementById('modal-title');
+        const backBtn = document.getElementById('modal-back-btn');
+        const photoFrame = document.getElementById('photo-frame');
+        const cancelBtn = document.getElementById('cancel-photo-btn');
+        const speechBubble = document.getElementById('speech-bubble');
+
+        const defaultSilhouetteHTML = `<div class="sil-head"></div><div class="sil-body"><div class="sil-plus">+</div></div>`;
+
+        function openModal() { modal.classList.remove('hidden'); showCategories(); }
+        function closeModal() { modal.classList.add('hidden'); }
+
+        function showCategories() {
+            modalTitle.textContent = '그룹 선택'; backBtn.style.display = 'none'; modalGrid.innerHTML = '';
+            Object.keys(categories).forEach(cat => {
+                const card = document.createElement('div'); card.className = 'card-box'; card.onclick = () => showMembers(cat);
+                const photoArea = document.createElement('div'); photoArea.className = 'card-photo-placeholder'; photoArea.textContent = '단체 사진'; 
+                const nameLabel = document.createElement('div'); nameLabel.className = 'card-name'; nameLabel.textContent = cat; 
+                card.appendChild(photoArea); card.appendChild(nameLabel); modalGrid.appendChild(card);
+            });
+        }
+
+        function showMembers(categoryName) {
+            modalTitle.textContent = `${categoryName} 멤버 선택`; backBtn.style.display = 'block'; modalGrid.innerHTML = '';
+            const members = categories[categoryName] || [];
+            members.forEach(member => {
+                const card = document.createElement('div'); card.className = 'card-box'; card.onclick = () => selectMember(member);
+                const photoArea = document.createElement('div'); photoArea.className = 'card-photo-placeholder'; photoArea.style.backgroundColor = '#dcedc8'; 
+                
+                if (imagePaths[member]) {
+                    photoArea.innerHTML = `<img src="${imagePaths[member]}" alt="${member}">`;
+                } else {
+                    photoArea.textContent = '멤버 사진'; 
+                }
+
+                const nameLabel = document.createElement('div'); nameLabel.className = 'card-name'; nameLabel.textContent = member; 
+                card.appendChild(photoArea); card.appendChild(nameLabel); modalGrid.appendChild(card);
+            });
+        }
+
+        function selectMember(memberName) {
+            const imageSrc = imagePaths[memberName] || ''; 
+            
+            if (imageSrc) {
+                 photoFrame.innerHTML = `
+                    <div class="selected-photo-frame" onclick="openModal()">
+                        <img src="${imageSrc}" alt="${memberName}">
+                    </div>
+                `;
+            } else {
+                photoFrame.innerHTML = `
+                    <div class="selected-photo-frame" style="background-color: #e8f5e9;" onclick="openModal()">
+                        <span style="font-weight:bold; color:#2e7d32;">${memberName} 사진</span>
+                    </div>
+                `;
+            }
+
+            cancelBtn.style.display = 'block';
+            setRandomQuote();
+            closeModal();
+        }
+
+        function cancelPhoto() {
+            photoFrame.innerHTML = defaultSilhouetteHTML;
+            cancelBtn.style.display = 'none';
+            speechBubble.classList.remove('active');
+        }
+    </script>
+</body>
+</html>
